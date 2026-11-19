@@ -36,7 +36,7 @@ check_php_binary() {
 
     # Resolve the absolute real path to filter out duplicate symlinks
     local real_path
-    real_path=$(zmodload zsh/stat &>/dev/null && stat +link "$php_path" 2>/dev/null || readlink -f "$php_path" 2>/dev/null)
+    real_path=$(/bin/realpath -q "$php_path" 2>/dev/null)
     [[ -z "$real_path" ]] && real_path="$php_path"
 
     # Skip if we already evaluated this exact binary
@@ -51,7 +51,7 @@ check_php_binary() {
         if [[ -z "$RESULT_STRING" ]]; then
             RESULT_STRING="${version} at ${php_path}"
         else
-            RESULT_STRING="${RESULT_STRING}\n${version} at ${php_path}"
+            RESULT_STRING+=$'\n'"${version} at ${php_path}"
         fi
     fi
 }
@@ -90,10 +90,9 @@ fi
 
 # 5. MAMP
 if [[ -d "/Applications/MAMP/bin" ]]; then
-    check_php_binary "/Applications/MAMP/bin/php"
-    for mamp_bin in /Applications/MAMP/bin/php/php[0-9.]#(N); do
-        check_php_binary "$mamp_bin"
-    done
+	for mamp_bin in /Applications/MAMP/bin/php/php*/bin/php(N); do
+			check_php_binary "$mamp_bin"
+	done
 fi
 
 
