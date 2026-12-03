@@ -4,7 +4,7 @@
 # jfilice@csumb.edu
 # Technology Support Services in IT
 # California State University, Monterey Bay
-# http://it.csumb.edu
+# https://csumb.edu/it
 
 
 
@@ -24,9 +24,6 @@ SCRIPTPATH=`/usr/bin/dirname "$0"`
 
 echo "***Begin $SCRIPTNAME script***"
 /bin/date
-
-# This works up through Mac OS 10.8
-/usr/libexec/PlistBuddy -c "Set :rights:system.device.dvd.setregion.initial:class allow" /private/etc/authorization
 
 
 # Do the remainder for Mac OS 10.9. Security command works for 10.5 and newer.
@@ -75,10 +72,6 @@ exit 0
 # Enables/disables smartcard login support or report current status.
 #         Make changes to the authorization policy database.
 # 
-
-# I tried this, but it didn't work:
-##printf '<?xml version="1.0" encoding="UTF-8"?> <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"> <plist version="1.0"> <dict> <key>rights</key> <dict> <key>system.device.dvd.setregion.initial</key> <dict> <key>class</key> <string>allow</string> <key>comment</key> <string>Used by the DVD player to set the region code the first time.  Note that changing the region code after it has been set requires a different right (system.device.dvd.setregion.change).</string> </dict> </dict> </dict> </plist>' | security authorizationdb merge
-
 
 # https://developer.apple.com/library/mac/documentation/Darwin/Reference/ManPages/man1/security.1.html
 # 
