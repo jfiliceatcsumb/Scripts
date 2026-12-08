@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/zsh --no-rcs
 
 # Jason Filice
 # jfilice@csumb.edu
@@ -10,7 +10,10 @@
 
 # Allows any user to set DVD region initially
 # This should be included to every loadset workflow.
-# Postponed script execution in DeployStudio. Commands must run as root.
+# This script requires .
+# Run it with no arguments. 
+# 
+# Use as script in Jamf JSS. Commands must run as root.
 
 # Change History:
 # 3/17/2014: Modified to work with OS 10.9. /etc/authorization no longer works in 10.9. 
@@ -19,30 +22,69 @@
 #
 
 
-SCRIPTNAME=`/usr/bin/basename "$0"`
-SCRIPTPATH=`/usr/bin/dirname "$0"`
+SCRIPTNAME=$(/usr/bin/basename "$0")
+SCRIPTPATH=$(/usr/bin/dirname "$0")
 
 echo "***Begin $SCRIPTNAME script***"
 /bin/date
+# Jamf JSS Parameters 1 through 3 are predefined as mount point, computer name, and username
 
+pathToScript=$0
+mountPoint=$1
+computerName=$2
+userName=$3
+
+shift 3
+# Shift off the $1 $2 $3 parameters passed by the JSS so that parameter 4 is now $1
+
+echo "pathToScript=$pathToScript"
+echo "mountPoint=$mountPoint"
+echo "computerName=$computerName"
+echo "userName=$userName"
+
+READONLY TMP_SETREGION_INITIAL_PLIST='/tmp/system.device.dvd.setregion.initial.plist'
+READONLY TMP_SETREGION_CHANGE_PLIST='/tmp/system.device.dvd.setregion.change.plist'
 
 # Do the remainder for Mac OS 10.9. Security command works for 10.5 and newer.
+
+# Used by the DVD player to set the region code the first time.  
+# Note that changing the region code after it has been set requires a different right (system.device.dvd.setregion.change).
+
 
 # Print out current authorizationdb for system.device.dvd.setregion.initial
 echo "Print out current authorizationdb for system.device.dvd.setregion.initial"
 /usr/bin/security authorizationdb read system.device.dvd.setregion.initial
-
 # Export current system.device.dvd.setregion.initial to /tmp/system.device.dvd.setregion.initial.plist
-sudo /usr/bin/security authorizationdb read system.device.dvd.setregion.initial > "/tmp/system.device.dvd.setregion.initial.plist"
+/usr/bin/security authorizationdb read system.device.dvd.setregion.initial > "${TMP_SETREGION_INITIAL_PLIST}"
+touch "${TMP_SETREGION_INITIAL_PLIST}" || echo "Fatal Error"; exit 1
 # Modify /tmp/system.device.dvd.setregion.initial.plist to change 'class' from "user" to "allow"
-sudo /usr/libexec/PlistBuddy -c "Set :class allow" "/tmp/system.device.dvd.setregion.initial.plist"
+sudo /usr/libexec/PlistBuddy -c "Set :class allow" "${TMP_SETREGION_INITIAL_PLIST}"
 # Import /tmp/system.device.dvd.setregion.initial.plist into system.device.dvd.setregion.initial
-sudo /usr/bin/security authorizationdb write system.device.dvd.setregion.initial < "/tmp/system.device.dvd.setregion.initial.plist"
+sudo /usr/bin/security authorizationdb write system.device.dvd.setregion.initial < "${TMP_SETREGION_INITIAL_PLIST}"
 
 # Print out modified authorizationdb for system.device.dvd.setregion.initial
 echo "Print out modified authorizationdb for system.device.dvd.setregion.initial"
 /usr/bin/security authorizationdb read system.device.dvd.setregion.initial
 
+
+# setregion.change
+# Print out current authorizationdb for system.device.dvd.setregion.change
+echo "Print out current authorizationdb for system.device.dvd.setregion.change"
+/usr/bin/security authorizationdb read system.device.dvd.setregion.change
+
+# Export current system.device.dvd.setregion.change to /tmp/system.device.dvd.setregion.change.plist
+sudo /usr/bin/security authorizationdb read system.device.dvd.setregion.change > "/tmp/system.device.dvd.setregion.change.plist" || /bin/cp -f "${TMP_SETREGION_INITIAL_PLIST}" "${TMP_SETREGION_CHANGE_PLIST}"
+# Modify /tmp/system.device.dvd.setregion.change.plist to change 'class' from "user" to "allow"
+sudo /usr/libexec/PlistBuddy -c "Set :class allow" "${TMP_SETREGION_CHANGE_PLIST}"
+# Import /tmp/system.device.dvd.setregion.change.plist into system.device.dvd.setregion.change
+sudo /usr/bin/security authorizationdb write system.device.dvd.setregion.change < "/tmp/system.device.dvd.setregion.change.plist"
+
+# Print out modified authorizationdb for system.device.dvd.setregion.change
+echo "Print out modified authorizationdb for system.device.dvd.setregion.change"
+/usr/bin/security authorizationdb read system.device.dvd.setregion.change
+
+# Clean up
+/bin/rm -f "${TMP_SETREGION_INITIAL_PLIST}" "${TMP_SETREGION_CHANGE_PLIST}"
 
 echo "***End $SCRIPTNAME script***"
 /bin/date
@@ -50,6 +92,57 @@ echo "***End $SCRIPTNAME script***"
 
 exit 0
 
+# Print out current authorizationdb for system.device.dvd.setregion.initial
+# <?xml version="1.0" encoding="UTF-8"?>
+# <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+# <plist version="1.0">
+# <dict>
+# 	<key>allow-root</key>
+# 	<false/>
+# 	<key>authenticate-user</key>
+# 	<true/>
+# 	<key>class</key>
+# 	<string>user</string>
+# 	<key>comment</key>
+# 	<string>Used by the DVD player to set the region code the first time.  Note that changing the region code after it has been set requires a different right (system.device.dvd.setregion.change).</string>
+# 	<key>created</key>
+# 	<real>612638191.16823304</real>
+# 	<key>group</key>
+# 	<string>admin</string>
+# 	<key>modified</key>
+# 	<real>612638191.16823304</real>
+# 	<key>session-owner</key>
+# 	<false/>
+# 	<key>shared</key>
+# 	<true/>
+# 	<key>timeout</key>
+# 	<integer>2147483647</integer>
+# 	<key>tries</key>
+# 	<integer>10000</integer>
+# 	<key>version</key>
+# 	<integer>0</integer>
+# </dict>
+# </plist>
+# 
+# #########
+# Print out modified authorizationdb for system.device.dvd.setregion.initial
+# <?xml version="1.0" encoding="UTF-8"?>
+# <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+# <plist version="1.0">
+# <dict>
+# 	<key>class</key>
+# 	<string>allow</string>
+# 	<key>comment</key>
+# 	<string>Used by the DVD player to set the region code the first time.  Note that changing the region code after it has been set requires a different right (system.device.dvd.setregion.change).</string>
+# 	<key>created</key>
+# 	<real>612638191.16823304</real>
+# 	<key>modified</key>
+# 	<real>818380004.49391997</real>
+# 	<key>version</key>
+# 	<integer>0</integer>
+# </dict>
+# </plist>
+# 
 # Modifying the OS X Mavericks Authorization Database
 # http://www.afp548.com/2013/10/22/modifying-the-os-x-mavericks-authorization-database/
 # /etc/authorization no longer works in 10.9. It has been deprecated and moved to /etc/authorization.deprecated
