@@ -10,8 +10,8 @@
 
 # Allows any user to set DVD region initially
 # This should be included to every loadset workflow.
-# This script requires .
-# Run it with no arguments. 
+# This script requires Jamf Pro.
+# Run it with no additional arguments from the Jamf Pro predefined parameters. 
 # 
 # Use as script in Jamf JSS. Commands must run as root.
 
@@ -42,10 +42,14 @@ echo "mountPoint=$mountPoint"
 echo "computerName=$computerName"
 echo "userName=$userName"
 
-readonly TMP_SETREGION_INITIAL_PLIST='/tmp/system.device.dvd.setregion.initial.plist'
-readonly TMP_SETREGION_CHANGE_PLIST='/tmp/system.device.dvd.setregion.change.plist'
+readonly TMP_DIR=$(/usr/bin/mktemp -d -t dvd-region) || exit 1
+readonly TMP_SETREGION_INITIAL_PLIST="$TMP_DIR/initial.plist"
+readonly TMP_SETREGION_CHANGE_PLIST="$TMP_DIR/change.plist"
 
-# Do the remainder for Mac OS 10.9. Security command works for 10.5 and newer.
+# Clean up
+trap '/bin/rm -rf "$TMP_DIR"' EXIT
+
+# Security command works for 10.5 and newer.
 
 # Used by the DVD player to set the region code the first time.  
 # Note that changing the region code after it has been set requires a different right (system.device.dvd.setregion.change).
@@ -70,7 +74,7 @@ if ! /usr/bin/security authorizationdb read system.device.dvd.setregion.initial 
 			</dict>
 			</plist>
 EndOfPlist
-    	echo "Fatal error: could not write initial DVD authorization right" >&2
+    	echo "Fatal error: could not write system.device.dvd.setregion.initial authorization" >&2
 			exit 1
     fi
 else
@@ -81,13 +85,10 @@ else
 	fi
 	# Import /tmp/system.device.dvd.setregion.initial.plist into system.device.dvd.setregion.initial
 	if ! /usr/bin/security authorizationdb write system.device.dvd.setregion.initial < "$TMP_SETREGION_INITIAL_PLIST"; then
-			echo "Fatal error: could not write initial DVD authorization right" >&2
+			echo "Fatal error: could not write system.device.dvd.setregion.initial authorization" >&2
 			exit 1
 	fi
 fi
-# Print out modified authorizationdb for system.device.dvd.setregion.initial
-echo "Print out modified authorizationdb for system.device.dvd.setregion.initial"
-/usr/bin/security authorizationdb read system.device.dvd.setregion.initial
 
 
 # #######
@@ -111,7 +112,7 @@ if ! /usr/bin/security authorizationdb read system.device.dvd.setregion.change >
 			</dict>
 			</plist>
 EndOfPlist
-    	echo "Fatal error: could not write change DVD authorization right" >&2
+    	echo "Fatal error: could not write system.device.dvd.setregion.change authorization" >&2
 			exit 1
     fi
 else
@@ -122,22 +123,30 @@ else
 	fi
 	# Import /tmp/system.device.dvd.setregion.change.plist into system.device.dvd.setregion.change
 	if ! /usr/bin/security authorizationdb write system.device.dvd.setregion.change < "$TMP_SETREGION_CHANGE_PLIST"; then
-			echo "Fatal error: could not write initial DVD authorization right" >&2
+			echo "Fatal error: could not write system.device.dvd.setregion.change authorization" >&2
 			exit 1
 	fi
 fi
+
+# Print out modified authorizationdb for system.device.dvd.setregion.initial
+echo "Print out modified authorizationdb for system.device.dvd.setregion.initial"
+if ! /usr/bin/security authorizationdb read system.device.dvd.setregion.initial; then
+    echo "Fatal error: could not verify system.device.dvd.setregion.initial authorization" >&2
+    exit 2
+fi
 # Print out modified authorizationdb for system.device.dvd.setregion.change
 echo "Print out modified authorizationdb for system.device.dvd.setregion.change"
-/usr/bin/security authorizationdb read system.device.dvd.setregion.change
+if ! /usr/bin/security authorizationdb read system.device.dvd.setregion.change; then
+    echo "Fatal error: could not verify system.device.dvd.setregion.change authorization" >&2
+    exit 2
+fi
 
-# Clean up
-/bin/rm -f "${TMP_SETREGION_INITIAL_PLIST}" "${TMP_SETREGION_CHANGE_PLIST}"
 
 echo "***End $SCRIPTNAME script***"
 /bin/date
 
 
-exit
+exit 0
 
 # Print out current authorizationdb for system.device.dvd.setregion.initial
 # <?xml version="1.0" encoding="UTF-8"?>
