@@ -42,8 +42,8 @@ echo "mountPoint=$mountPoint"
 echo "computerName=$computerName"
 echo "userName=$userName"
 
-READONLY TMP_SETREGION_INITIAL_PLIST='/tmp/system.device.dvd.setregion.initial.plist'
-READONLY TMP_SETREGION_CHANGE_PLIST='/tmp/system.device.dvd.setregion.change.plist'
+readonly TMP_SETREGION_INITIAL_PLIST='/tmp/system.device.dvd.setregion.initial.plist'
+readonly TMP_SETREGION_CHANGE_PLIST='/tmp/system.device.dvd.setregion.change.plist'
 
 # Do the remainder for Mac OS 10.9. Security command works for 10.5 and newer.
 
@@ -55,30 +55,77 @@ READONLY TMP_SETREGION_CHANGE_PLIST='/tmp/system.device.dvd.setregion.change.pli
 echo "Print out current authorizationdb for system.device.dvd.setregion.initial"
 /usr/bin/security authorizationdb read system.device.dvd.setregion.initial
 # Export current system.device.dvd.setregion.initial to /tmp/system.device.dvd.setregion.initial.plist
-/usr/bin/security authorizationdb read system.device.dvd.setregion.initial > "${TMP_SETREGION_INITIAL_PLIST}"
-touch "${TMP_SETREGION_INITIAL_PLIST}" || echo "Fatal Error"; exit 1
-# Modify /tmp/system.device.dvd.setregion.initial.plist to change 'class' from "user" to "allow"
-sudo /usr/libexec/PlistBuddy -c "Set :class allow" "${TMP_SETREGION_INITIAL_PLIST}"
-# Import /tmp/system.device.dvd.setregion.initial.plist into system.device.dvd.setregion.initial
-sudo /usr/bin/security authorizationdb write system.device.dvd.setregion.initial < "${TMP_SETREGION_INITIAL_PLIST}"
-
+if ! /usr/bin/security authorizationdb read system.device.dvd.setregion.initial > "${TMP_SETREGION_INITIAL_PLIST}" ; then
+    echo "Warning: could not create $TMP_SETREGION_INITIAL_PLIST"
+    echo "Using fallback to write option for the security authorizationdb command."
+    if ! /usr/bin/security authorizationdb write system.device.dvd.setregion.initial <<-EndOfPlist ;then
+			<?xml version="1.0" encoding="UTF-8"?>
+			<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+			<plist version="1.0">
+			<dict>
+				<key>class</key>
+				<string>allow</string>
+				<key>comment</key>
+				<string>Used by the DVD player to set the region code the first time.  Note that changing the region code after it has been set requires a different right (system.device.dvd.setregion.change).</string>
+			</dict>
+			</plist>
+EndOfPlist
+    	echo "Fatal error: could not write initial DVD authorization right" >&2
+			exit 1
+    fi
+else
+	# Modify /tmp/system.device.dvd.setregion.initial.plist to change 'class' from "user" to "allow"
+	if ! /usr/libexec/PlistBuddy -c 'Set :class allow' "$TMP_SETREGION_INITIAL_PLIST"; then
+			echo "Fatal error: could not modify $TMP_SETREGION_INITIAL_PLIST" >&2
+			exit 1
+	fi
+	# Import /tmp/system.device.dvd.setregion.initial.plist into system.device.dvd.setregion.initial
+	if ! /usr/bin/security authorizationdb write system.device.dvd.setregion.initial < "$TMP_SETREGION_INITIAL_PLIST"; then
+			echo "Fatal error: could not write initial DVD authorization right" >&2
+			exit 1
+	fi
+fi
 # Print out modified authorizationdb for system.device.dvd.setregion.initial
 echo "Print out modified authorizationdb for system.device.dvd.setregion.initial"
 /usr/bin/security authorizationdb read system.device.dvd.setregion.initial
 
 
+# #######
 # setregion.change
 # Print out current authorizationdb for system.device.dvd.setregion.change
 echo "Print out current authorizationdb for system.device.dvd.setregion.change"
 /usr/bin/security authorizationdb read system.device.dvd.setregion.change
-
 # Export current system.device.dvd.setregion.change to /tmp/system.device.dvd.setregion.change.plist
-sudo /usr/bin/security authorizationdb read system.device.dvd.setregion.change > "/tmp/system.device.dvd.setregion.change.plist" || /bin/cp -f "${TMP_SETREGION_INITIAL_PLIST}" "${TMP_SETREGION_CHANGE_PLIST}"
-# Modify /tmp/system.device.dvd.setregion.change.plist to change 'class' from "user" to "allow"
-sudo /usr/libexec/PlistBuddy -c "Set :class allow" "${TMP_SETREGION_CHANGE_PLIST}"
-# Import /tmp/system.device.dvd.setregion.change.plist into system.device.dvd.setregion.change
-sudo /usr/bin/security authorizationdb write system.device.dvd.setregion.change < "/tmp/system.device.dvd.setregion.change.plist"
-
+if ! /usr/bin/security authorizationdb read system.device.dvd.setregion.change > "${TMP_SETREGION_CHANGE_PLIST}" ; then
+    echo "Warning: could not create $TMP_SETREGION_CHANGE_PLIST"
+    echo "Using fallback to write option for the security authorizationdb command."
+    if ! /usr/bin/security authorizationdb write system.device.dvd.setregion.change <<-EndOfPlist ;then
+			<?xml version="1.0" encoding="UTF-8"?>
+			<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+			<plist version="1.0">
+			<dict>
+				<key>class</key>
+				<string>allow</string>
+				<key>comment</key>
+				<string>Used by the DVD player to change the region code after it has been set the first time.  Note that changing the region code the first time requires a different right (system.device.dvd.setregion.initial).</string>
+			</dict>
+			</plist>
+EndOfPlist
+    	echo "Fatal error: could not write change DVD authorization right" >&2
+			exit 1
+    fi
+else
+	# Modify /tmp/system.device.dvd.setregion.change.plist to change 'class' from "user" to "allow"
+	if ! /usr/libexec/PlistBuddy -c 'Set :class allow' "$TMP_SETREGION_CHANGE_PLIST"; then
+			echo "Fatal error: could not modify $TMP_SETREGION_CHANGE_PLIST" >&2
+			exit 1
+	fi
+	# Import /tmp/system.device.dvd.setregion.change.plist into system.device.dvd.setregion.change
+	if ! /usr/bin/security authorizationdb write system.device.dvd.setregion.change < "$TMP_SETREGION_CHANGE_PLIST"; then
+			echo "Fatal error: could not write initial DVD authorization right" >&2
+			exit 1
+	fi
+fi
 # Print out modified authorizationdb for system.device.dvd.setregion.change
 echo "Print out modified authorizationdb for system.device.dvd.setregion.change"
 /usr/bin/security authorizationdb read system.device.dvd.setregion.change
@@ -90,7 +137,7 @@ echo "***End $SCRIPTNAME script***"
 /bin/date
 
 
-exit 0
+exit
 
 # Print out current authorizationdb for system.device.dvd.setregion.initial
 # <?xml version="1.0" encoding="UTF-8"?>
