@@ -1,4 +1,4 @@
-#!/bin/zsh
+#!/bin/zsh --no-rcs
 
 # Jason Filice
 # jfilice@csumb.edu
@@ -33,14 +33,17 @@ else
 		echo $?
 	fi
 	echo "Manual file deletions..."
-	/bin/rm -vf /Library/LaunchDaemons/com.sophos.sophoscbr.plist
-	/bin/rm -vrf /Library/Application\ Support/Sophos/ 
-	/bin/rm -vfR /Library/SophosCBR/
-	/bin/rm -vfR /Library/Sophos\ Anti-Virus/
-	/bin/rm -vfR /Library/Sophos\ Live\ Query/
-	/bin/rm -vfR /Library/Caches/com.sophos.*
-	/bin/rm -vfR /Library/Preferences/com.sophos.*
-
+# Enable tracing without trace output
+{ set -x; } 2>/dev/null
+	/bin/rm -f /Library/LaunchDaemons/com.sophos.sophoscbr.plist 
+	/bin/rm -fR /Library/Application\ Support/Sophos/ 
+	/bin/rm -fR /Library/SophosCBR/
+	/bin/rm -fR /Library/Sophos\ Anti-Virus/
+	/bin/rm -fR /Library/Sophos\ Live\ Query/
+	/bin/rm -fR /Library/Caches/com.sophos.*
+	/bin/rm -fR /Library/Preferences/com.sophos.*
+# Disable tracing without trace output
+{ set +x; } 2>/dev/null
 fi
 
 
