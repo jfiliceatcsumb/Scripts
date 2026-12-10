@@ -13,8 +13,8 @@
 # https://docs.sophos.com/central/Customer/help/en-us/PeopleAndDevices/ProtectDevices/EndpointProtection/MacDeployment/index.html#create-sophos-installation-script
 
 
-SCRIPTNAME=`/usr/bin/basename "$0"`
-SCRIPTDIR=`/usr/bin/dirname "$0"`
+SCRIPTNAME=$(/usr/bin/basename "$0")
+SCRIPTPATH=$(/usr/bin/dirname "$0")
 
 # Jamf JSS Parameters 1 through 3 are predefined as mount point, computer name, and username
 
@@ -43,7 +43,8 @@ echo "Installing Sophos..."
 # put installer URL in these quotes
 # curl specify output file to the same as expected in the script. The URL could change and break things.
 /usr/bin/curl --output SophosInstall.zip --location "$SOPHOS_INSTALLER_URL"
-/usr/bin/unzip SophosInstall.zip
+# less verbose unzip
+/usr/bin/unzip -q SophosInstall.zip
 /bin/chmod a+x $SOPHOS_DIR/Sophos\ Installer.app/Contents/MacOS/Sophos\ Installer
 /bin/chmod a+x $SOPHOS_DIR/Sophos\ Installer.app/Contents/MacOS/tools/com.sophos.bootstrap.helper
 $SOPHOS_DIR/Sophos\ Installer.app/Contents/MacOS/Sophos\ Installer --quiet
